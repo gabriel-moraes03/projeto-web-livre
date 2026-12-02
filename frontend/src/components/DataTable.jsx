@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   InputAdornment,
+  Stack,
   Paper,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TextField,
-  Toolbar,
 } from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search'
 import EmptyState from './EmptyState'
@@ -31,6 +32,9 @@ import LoadingState from './LoadingState'
 // Busca:
 // - sem onSearch, filtra no front pelo texto das colunas;
 // - com onSearch(texto), chama a função (com atraso de 400 ms) para buscar no servidor.
+//
+// Filtros: passe campos extras em `filters` para aparecerem ao lado da busca.
+// Paginação: feita no front, 10 linhas por página (o usuário pode trocar).
 
 function normalize(text) {
   return String(text ?? '')
@@ -53,8 +57,11 @@ export default function DataTable({
   onRowClick,
   searchPlaceholder = 'Buscar...',
   emptyMessage = 'Nenhum registro encontrado.',
+  filters,
 }) {
   const [search, setSearch] = useState('')
+  const [page, setPage] = useState(0)
+  const [rowsPerPage, setRowsPerPage] = useState(10)
   const searchTimer = useRef(null)
 
   useEffect(() => () => clearTimeout(searchTimer.current), [])
@@ -62,6 +69,7 @@ export default function DataTable({
   function handleSearchChange(event) {
     const text = event.target.value
     setSearch(text)
+    setPage(0)
 
     if (onSearch) {
       clearTimeout(searchTimer.current)
@@ -75,6 +83,15 @@ export default function DataTable({
       : rows.filter((row) =>
           columns.some((column) => normalize(getCellValue(column, row)).includes(normalize(search))),
         )
+
+  // Volta para a primeira página quando a quantidade de linhas muda (busca ou filtro)
+  const [previousCount, setPreviousCount] = useState(visibleRows.length)
+  if (visibleRows.length !== previousCount) {
+    setPreviousCount(visibleRows.length)
+    setPage(0)
+  }
+
+  const pageRows = visibleRows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
 
   let content
   if (error) {
@@ -97,7 +114,7 @@ export default function DataTable({
             </TableRow>
           </TableHead>
           <TableBody>
-            {visibleRows.map((row) => (
+            {pageRows.map((row) => (
               <TableRow
                 key={row.id}
                 hover
@@ -113,19 +130,38 @@ export default function DataTable({
             ))}
           </TableBody>
         </Table>
+        <TablePagination
+          component="div"
+          count={visibleRows.length}
+          page={page}
+          onPageChange={(event, newPage) => setPage(newPage)}
+          rowsPerPage={rowsPerPage}
+          onRowsPerPageChange={(event) => {
+            setRowsPerPage(Number(event.target.value))
+            setPage(0)
+          }}
+          rowsPerPageOptions={[10, 25, 50]}
+          labelRowsPerPage="Linhas por página:"
+          labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
+          getItemAriaLabel={(type) => (type === 'next' ? 'Próxima página' : 'Página anterior')}
+        />
       </TableContainer>
     )
   }
 
   return (
     <Paper variant="outlined">
-      <Toolbar sx={{ py: 2, borderBottom: 1, borderColor: 'divider' }}>
+      <Stack
+        direction={{ xs: 'column', md: 'row' }}
+        spacing={2}
+        sx={{ p: 2, borderBottom: 1, borderColor: 'divider', alignItems: { md: 'center' } }}
+      >
         <TextField
           value={search}
           onChange={handleSearchChange}
           placeholder={searchPlaceholder}
           size="small"
-          sx={{ width: { xs: '100%', sm: 360 } }}
+          sx={{ width: { xs: '100%', md: 360 } }}
           slotProps={{
             input: {
               startAdornment: (
@@ -136,7 +172,8 @@ export default function DataTable({
             },
           }}
         />
-      </Toolbar>
+        {filters}
+      </Stack>
       {content}
     </Paper>
   )
