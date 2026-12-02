@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  Box,
   InputAdornment,
-  Stack,
   Paper,
+  Skeleton,
+  Stack,
   Table,
   TableBody,
   TableCell,
@@ -11,11 +13,12 @@ import {
   TablePagination,
   TableRow,
   TextField,
+  Typography,
+  useMediaQuery,
 } from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search'
 import EmptyState from './EmptyState'
 import ErrorState from './ErrorState'
-import LoadingState from './LoadingState'
 
 // Uso:
 // const columns = [
@@ -35,16 +38,21 @@ import LoadingState from './LoadingState'
 //
 // Filtros: passe campos extras em `filters` para aparecerem ao lado da busca.
 // Paginação: feita no front, 10 linhas por página (o usuário pode trocar).
+// No celular, cada linha vira um cartão: a 1ª coluna é o título e as outras ficam abaixo.
 
 function normalize(text) {
   return String(text ?? '')
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[̀-ͯ]/g, '') // remove acentos
     .toLowerCase()
 }
 
 function getCellValue(column, row) {
   return column.getValue ? column.getValue(row) : row[column.field]
+}
+
+function renderCell(column, row) {
+  return column.render ? column.render(row) : getCellValue(column, row)
 }
 
 export default function DataTable({
@@ -63,6 +71,7 @@ export default function DataTable({
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(10)
   const searchTimer = useRef(null)
+  const isMobile = useMediaQuery((theme) => theme.breakpoints.down('md'))
 
   useEffect(() => () => clearTimeout(searchTimer.current), [])
 
@@ -93,67 +102,114 @@ export default function DataTable({
 
   const pageRows = visibleRows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
 
+  const pagination = (
+    <TablePagination
+      component="div"
+      count={visibleRows.length}
+      page={page}
+      onPageChange={(event, newPage) => setPage(newPage)}
+      rowsPerPage={rowsPerPage}
+      onRowsPerPageChange={(event) => {
+        setRowsPerPage(Number(event.target.value))
+        setPage(0)
+      }}
+      rowsPerPageOptions={[10, 25, 50]}
+      labelRowsPerPage={isMobile ? 'Por página:' : 'Linhas por página:'}
+      labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
+      getItemAriaLabel={(type) => (type === 'next' ? 'Próxima página' : 'Página anterior')}
+      sx={{ borderTop: 1, borderColor: 'divider' }}
+    />
+  )
+
   let content
   if (error) {
-    content = <ErrorState onRetry={onRetry} />
+    content = (
+      <Box sx={{ px: 2 }}>
+        <ErrorState onRetry={onRetry} />
+      </Box>
+    )
   } else if (loading) {
-    content = <LoadingState />
+    // Esqueleto animado no lugar das linhas enquanto carrega
+    content = (
+      <Stack spacing={1.5} sx={{ p: 2 }}>
+        {[1, 2, 3, 4, 5].map((item) => (
+          <Skeleton key={item} variant="rounded" height={isMobile ? 120 : 44} />
+        ))}
+      </Stack>
+    )
   } else if (visibleRows.length === 0) {
     content = <EmptyState message={emptyMessage} />
+  } else if (isMobile) {
+    const [titleColumn, ...otherColumns] = columns
+    content = (
+      <>
+        <Stack spacing={1.5} sx={{ p: 2 }}>
+          {pageRows.map((row) => (
+            <Paper
+              key={row.id}
+              variant="outlined"
+              onClick={onRowClick ? () => onRowClick(row) : undefined}
+              sx={{ p: 2, boxShadow: 'none', cursor: onRowClick ? 'pointer' : 'default' }}
+            >
+              <Box sx={{ mb: 1.5 }}>{renderCell(titleColumn, row)}</Box>
+              <Box
+                sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr', columnGap: 2, rowGap: 1, alignItems: 'center' }}
+              >
+                {otherColumns.map((column) => [
+                  <Typography key={column.field + '-label'} variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                    {column.label}
+                  </Typography>,
+                  <Box key={column.field}>{renderCell(column, row)}</Box>,
+                ])}
+              </Box>
+            </Paper>
+          ))}
+        </Stack>
+        {pagination}
+      </>
+    )
   } else {
     content = (
-      <TableContainer>
-        <Table>
-          <TableHead>
-            <TableRow>
-              {columns.map((column) => (
-                <TableCell key={column.field} align={column.align}>
-                  {column.label}
-                </TableCell>
-              ))}
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {pageRows.map((row) => (
-              <TableRow
-                key={row.id}
-                hover
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
-                sx={onRowClick ? { cursor: 'pointer' } : undefined}
-              >
+      <>
+        <TableContainer>
+          <Table>
+            <TableHead>
+              <TableRow>
                 {columns.map((column) => (
                   <TableCell key={column.field} align={column.align}>
-                    {column.render ? column.render(row) : getCellValue(column, row)}
+                    {column.label}
                   </TableCell>
                 ))}
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        <TablePagination
-          component="div"
-          count={visibleRows.length}
-          page={page}
-          onPageChange={(event, newPage) => setPage(newPage)}
-          rowsPerPage={rowsPerPage}
-          onRowsPerPageChange={(event) => {
-            setRowsPerPage(Number(event.target.value))
-            setPage(0)
-          }}
-          rowsPerPageOptions={[10, 25, 50]}
-          labelRowsPerPage="Linhas por página:"
-          labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
-          getItemAriaLabel={(type) => (type === 'next' ? 'Próxima página' : 'Página anterior')}
-        />
-      </TableContainer>
+            </TableHead>
+            <TableBody>
+              {pageRows.map((row) => (
+                <TableRow
+                  key={row.id}
+                  hover
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  sx={onRowClick ? { cursor: 'pointer' } : undefined}
+                >
+                  {columns.map((column) => (
+                    <TableCell key={column.field} align={column.align}>
+                      {renderCell(column, row)}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+        {pagination}
+      </>
     )
   }
 
   return (
-    <Paper variant="outlined">
+    <Paper variant="outlined" sx={{ overflow: 'hidden' }}>
       <Stack
         direction={{ xs: 'column', md: 'row' }}
-        spacing={2}
+        spacing={1.5}
         sx={{ p: 2, borderBottom: 1, borderColor: 'divider', alignItems: { md: 'center' } }}
       >
         <TextField
@@ -166,7 +222,7 @@ export default function DataTable({
             input: {
               startAdornment: (
                 <InputAdornment position="start">
-                  <SearchIcon />
+                  <SearchIcon sx={{ color: 'text.secondary' }} />
                 </InputAdornment>
               ),
             },

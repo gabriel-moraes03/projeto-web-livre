@@ -4,6 +4,7 @@ import {
   AppBar,
   Box,
   Button,
+  Container,
   Drawer,
   IconButton,
   List,
@@ -31,6 +32,9 @@ const DESKTOP = 'lg'
 // Espaço entre a barra flutuante e as bordas da tela
 const FLOAT_GAP = 1.5
 
+// Largura máxima do conteúdo (e da barra, para ficarem alinhados em telas largas)
+const MAX_WIDTH = 1440
+
 const MENU_ITEMS = [
   { label: 'TCCs', path: '/tccs', icon: <ArticleIcon /> },
   { label: 'Alunos', path: '/alunos', icon: <SchoolIcon /> },
@@ -52,11 +56,14 @@ export default function Layout() {
         sx={(theme) => ({
           [theme.breakpoints.up(DESKTOP)]: {
             top: theme.spacing(FLOAT_GAP),
-            left: theme.spacing(FLOAT_GAP),
-            right: theme.spacing(FLOAT_GAP),
-            width: 'auto',
-            borderRadius: theme.shape.borderRadius * 1.5 + 'px',
-            boxShadow: '0 8px 24px rgba(74, 51, 37, 0.25)',
+            left: 0,
+            right: 0,
+            mx: 'auto',
+            width: `calc(100% - ${theme.spacing(FLOAT_GAP * 2)})`,
+            maxWidth: MAX_WIDTH,
+            borderRadius: '16px',
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            boxShadow: '0 10px 30px rgba(74, 51, 37, 0.22)',
           },
         })}
       >
@@ -76,8 +83,20 @@ export default function Layout() {
             to="/tccs"
             sx={{ display: 'flex', alignItems: 'center', color: 'inherit', textDecoration: 'none', mr: 3 }}
           >
-            <HistoryEduIcon sx={{ mr: 1.5 }} />
-            <Typography variant="h6" component="div" noWrap>
+            <Box
+              sx={{
+                display: 'grid',
+                placeItems: 'center',
+                width: 36,
+                height: 36,
+                mr: 1.5,
+                borderRadius: '10px',
+                bgcolor: 'rgba(255, 255, 255, 0.12)',
+              }}
+            >
+              <HistoryEduIcon fontSize="small" />
+            </Box>
+            <Typography variant="h6" component="div" noWrap sx={{ letterSpacing: '-0.01em' }}>
               Gestão de TCCs
             </Typography>
           </Box>
@@ -93,10 +112,16 @@ export default function Layout() {
                 startIcon={item.icon}
                 sx={{
                   px: 1.5,
+                  borderRadius: 999,
                   whiteSpace: 'nowrap',
-                  opacity: 0.85,
-                  '&:hover': { opacity: 1, bgcolor: 'rgba(255, 255, 255, 0.08)' },
-                  '&.active': { opacity: 1, bgcolor: 'rgba(255, 255, 255, 0.16)' },
+                  color: 'rgba(255, 255, 255, 0.78)',
+                  '& .MuiButton-startIcon svg': { fontSize: 18 },
+                  '&:hover': { color: '#fff', bgcolor: 'rgba(255, 255, 255, 0.08)' },
+                  '&.active': {
+                    color: '#fff',
+                    bgcolor: 'rgba(255, 255, 255, 0.16)',
+                    boxShadow: 'inset 0 0 0 1px rgba(255, 255, 255, 0.12)',
+                  },
                 }}
               >
                 {item.label}
@@ -136,11 +161,11 @@ export default function Layout() {
         </List>
       </Drawer>
 
-      <Box component="main" sx={{ p: 3 }}>
+      <Container component="main" maxWidth={false} sx={{ maxWidth: MAX_WIDTH, pt: { xs: 3, [DESKTOP]: 4 }, pb: 6 }}>
         {/* Espaço do tamanho da barra, para o conteúdo não ficar por baixo dela */}
         <Toolbar sx={{ mt: { [DESKTOP]: FLOAT_GAP } }} />
         <Outlet />
-      </Box>
+      </Container>
     </Box>
   )
 }
