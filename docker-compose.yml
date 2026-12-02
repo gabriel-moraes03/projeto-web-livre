@@ -1,0 +1,27 @@
+services:
+  backend:
+    build: ./projeto-gestao-tccs
+    user: "1000:1000"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./projeto-gestao-tccs:/app
+    # O load.py apaga e recria os dados, então só roda quando ainda não há banco.
+    command: >
+      sh -c "if [ -f db.sqlite3 ]; then
+      python manage.py migrate;
+      else
+      python manage.py migrate && python load.py;
+      fi && python manage.py runserver 0.0.0.0:8000"
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+    environment:
+      VITE_API_URL: http://127.0.0.1:8000/api
+    depends_on:
+      - backend
