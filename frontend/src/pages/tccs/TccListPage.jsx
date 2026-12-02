@@ -1,5 +1,5 @@
-import { Typography } from '@mui/material'
+import PageHeader from '../../components/PageHeader'
 
 export default function TccListPage() {
-  return <Typography variant="h4" component="h1">TCCs</Typography>
+  return <PageHeader title="TCCs" />
 }

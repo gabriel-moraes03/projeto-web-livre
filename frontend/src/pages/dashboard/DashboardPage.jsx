@@ -1,5 +1,5 @@
-import { Typography } from '@mui/material'
+import PageHeader from '../../components/PageHeader'
 
 export default function DashboardPage() {
-  return <Typography variant="h4" component="h1">Dashboard</Typography>
+  return <PageHeader title="Dashboard" />
 }
