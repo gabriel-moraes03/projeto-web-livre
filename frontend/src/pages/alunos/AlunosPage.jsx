@@ -1,5 +1,5 @@
-import { Typography } from '@mui/material'
+import PageHeader from '../../components/PageHeader'
 
 export default function AlunosPage() {
-  return <Typography variant="h4" component="h1">Alunos</Typography>
+  return <PageHeader title="Alunos" />
 }

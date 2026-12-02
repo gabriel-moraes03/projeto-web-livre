@@ -1,5 +1,5 @@
-import { Typography } from '@mui/material'
+import PageHeader from '../../components/PageHeader'
 
 export default function TccFormPage() {
-  return <Typography variant="h4" component="h1">Formulário de TCC</Typography>
+  return <PageHeader title="Formulário de TCC" />
 }
