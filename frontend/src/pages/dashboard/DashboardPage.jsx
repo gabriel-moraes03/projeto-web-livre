@@ -17,7 +17,12 @@ import EmptyState from '../../components/EmptyState'
 import ErrorState from '../../components/ErrorState'
 import LoadingState from '../../components/LoadingState'
 import PageHeader from '../../components/PageHeader'
-import { IDIOMA_OPTIONS, STATUS_OPTIONS, TIPO_OPTIONS } from '../../constants/tcc'
+import {
+  IDIOMA_OPTIONS,
+  SEMESTRE_OPTIONS,
+  STATUS_OPTIONS,
+  TIPO_OPTIONS,
+} from '../../constants/tcc'
 import api from '../../services/api'
 import { STATUS_COLORS } from '../../theme/statusColors'
 
@@ -79,6 +84,13 @@ export default function DashboardPage() {
     name: label,
     total: estatisticas?.por_idioma?.[label] ?? 0,
   }))
+
+  const semestreChartData = SEMESTRE_OPTIONS
+    .map(({ label }) => ({
+      name: label,
+      total: estatisticas?.por_semestre?.[label] ?? 0,
+    }))
+    .filter(({ total }) => total > 0)
 
   return (
     <>
@@ -209,6 +221,43 @@ export default function DashboardPage() {
                     type="category"
                     dataKey="name"
                     width={100}
+                    tick={{ fontSize: 12 }}
+                  />
+                  <Tooltip formatter={(value) => `${value} TCCs`} />
+                  <Bar
+                    dataKey="total"
+                    name="TCCs"
+                    fill={theme.palette.primary.main}
+                    radius={[0, 4, 4, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </Paper>
+
+          <Paper variant="outlined" sx={{ p: 3, mt: 3, minWidth: 0 }}>
+            <Typography variant="h6" sx={{ mb: 2 }}>
+              TCCs por semestre de defesa
+            </Typography>
+
+            {semestreChartData.length === 0 ? (
+              <EmptyState message="Nenhum semestre de defesa para exibir." />
+            ) : (
+              <ResponsiveContainer
+                width="100%"
+                height={Math.max(260, semestreChartData.length * 36 + 40)}
+              >
+                <BarChart
+                  data={semestreChartData}
+                  layout="vertical"
+                  margin={{ top: 5, right: 20, bottom: 5, left: 10 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                  <XAxis type="number" allowDecimals={false} />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={75}
                     tick={{ fontSize: 12 }}
                   />
                   <Tooltip formatter={(value) => `${value} TCCs`} />
