@@ -1,15 +1,28 @@
 import { useEffect, useState } from 'react'
 import { Box, Paper, Typography } from '@mui/material'
-import { Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
+import { useTheme } from '@mui/material/styles'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import EmptyState from '../../components/EmptyState'
 import ErrorState from '../../components/ErrorState'
 import LoadingState from '../../components/LoadingState'
 import PageHeader from '../../components/PageHeader'
-import { STATUS_OPTIONS } from '../../constants/tcc'
+import { STATUS_OPTIONS, TIPO_OPTIONS } from '../../constants/tcc'
 import api from '../../services/api'
 import { STATUS_COLORS } from '../../theme/statusColors'
 
 export default function DashboardPage() {
+  const theme = useTheme()
   const [estatisticas, setEstatisticas] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -56,6 +69,11 @@ export default function DashboardPage() {
       value: total,
       fill: color,
     }))
+
+  const tipoChartData = TIPO_OPTIONS.map(({ label }) => ({
+    name: label,
+    total: estatisticas?.por_tipo?.[label] ?? 0,
+  }))
 
   return (
     <>
@@ -128,6 +146,40 @@ export default function DashboardPage() {
                   <Tooltip formatter={(value) => `${value} TCCs`} />
                   <Legend />
                 </PieChart>
+              </ResponsiveContainer>
+            )}
+          </Paper>
+
+          <Paper variant="outlined" sx={{ p: 3, mt: 3, minWidth: 0 }}>
+            <Typography variant="h6" sx={{ mb: 2 }}>
+              TCCs por tipo
+            </Typography>
+
+            {tipoChartData.every(({ total }) => total === 0) ? (
+              <EmptyState message="Nenhum TCC para exibir no gráfico." />
+            ) : (
+              <ResponsiveContainer width="100%" height={280}>
+                <BarChart
+                  data={tipoChartData}
+                  layout="vertical"
+                  margin={{ top: 5, right: 20, bottom: 5, left: 10 }}
+                >
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                  <XAxis type="number" allowDecimals={false} />
+                  <YAxis
+                    type="category"
+                    dataKey="name"
+                    width={145}
+                    tick={{ fontSize: 12 }}
+                  />
+                  <Tooltip formatter={(value) => `${value} TCCs`} />
+                  <Bar
+                    dataKey="total"
+                    name="TCCs"
+                    fill={theme.palette.primary.main}
+                    radius={[0, 4, 4, 0]}
+                  />
+                </BarChart>
               </ResponsiveContainer>
             )}
           </Paper>
