@@ -1,4 +1,4 @@
-	import { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import DataTable from '../../components/DataTable'
 import PageHeader from '../../components/PageHeader'
 import api from '../../services/api'
@@ -6,15 +6,17 @@ import api from '../../services/api'
 export default function ProfessoresPage() {
   const [professores, setProfessores] = useState([])
   const [departamentos, setDepartamentos] = useState({})
+  const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [reloadCount, setReloadCount] = useState(0)
 
   useEffect(() => {
     let ignore = false
+    const params = search ? { search } : {}
 
     Promise.all([
-      api.get('/professores/'),
+      api.get('/professores/', { params }),
       api.get('/departamentos/'),
     ])
       .then(([professoresResponse, departamentosResponse]) => {
@@ -41,7 +43,16 @@ export default function ProfessoresPage() {
     return () => {
       ignore = true
     }
-  }, [reloadCount])
+  }, [search, reloadCount])
+
+  function handleSearch(value) {
+    const nextSearch = value.trim()
+    if (nextSearch === search) return
+
+    setLoading(true)
+    setError(null)
+    setSearch(nextSearch)
+  }
 
   function handleRetry() {
     setLoading(true)
@@ -67,6 +78,8 @@ export default function ProfessoresPage() {
         loading={loading}
         error={error}
         onRetry={handleRetry}
+        onSearch={handleSearch}
+        searchPlaceholder="Buscar professor por nome..."
         emptyMessage="Nenhum professor encontrado."
       />
     </>
