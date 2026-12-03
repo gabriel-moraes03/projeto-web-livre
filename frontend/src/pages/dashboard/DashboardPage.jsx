@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Box, Paper, Typography } from '@mui/material'
+import { Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
 import EmptyState from '../../components/EmptyState'
 import ErrorState from '../../components/ErrorState'
 import LoadingState from '../../components/LoadingState'
@@ -48,6 +49,14 @@ export default function DashboardPage() {
     color: STATUS_COLORS[value],
   }))
 
+  const statusChartData = statusCards
+    .filter(({ total }) => total > 0)
+    .map(({ label, total, color }) => ({
+      name: label,
+      value: total,
+      fill: color,
+    }))
+
   return (
     <>
       <PageHeader title="Dashboard" subtitle="Visão geral dos TCCs cadastrados" />
@@ -95,6 +104,33 @@ export default function DashboardPage() {
               </Paper>
             ))}
           </Box>
+
+          <Paper variant="outlined" sx={{ p: 3, mt: 3, minWidth: 0 }}>
+            <Typography variant="h6" sx={{ mb: 2 }}>
+              Distribuição por status
+            </Typography>
+
+            {statusChartData.length === 0 ? (
+              <EmptyState message="Nenhum TCC para exibir no gráfico." />
+            ) : (
+              <ResponsiveContainer width="100%" height={320}>
+                <PieChart>
+                  <Pie
+                    data={statusChartData}
+                    dataKey="value"
+                    nameKey="name"
+                    cx="50%"
+                    cy="45%"
+                    innerRadius={65}
+                    outerRadius={105}
+                    paddingAngle={2}
+                  />
+                  <Tooltip formatter={(value) => `${value} TCCs`} />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            )}
+          </Paper>
         </>
       )}
     </>
