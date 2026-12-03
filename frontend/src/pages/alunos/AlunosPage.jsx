@@ -6,14 +6,19 @@ import api from '../../services/api'
 export default function AlunosPage() {
   const [alunos, setAlunos] = useState([])
   const [cursos, setCursos] = useState({})
+  const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [reloadCount, setReloadCount] = useState(0)
 
   useEffect(() => {
     let ignore = false
+    const params = search ? { search } : {}
 
-    Promise.all([api.get('/alunos/'), api.get('/cursos/')])
+    Promise.all([
+      api.get('/alunos/', { params }),
+      api.get('/cursos/'),
+    ])
       .then(([alunosResponse, cursosResponse]) => {
         if (ignore) return
 
@@ -35,10 +40,20 @@ export default function AlunosPage() {
     return () => {
       ignore = true
     }
-  }, [reloadCount])
+  }, [search, reloadCount])
+
+  function handleSearch(value) {
+    const nextSearch = value.trim()
+    if (nextSearch === search) return
+
+    setLoading(true)
+    setError(null)
+    setSearch(nextSearch)
+  }
 
   function handleRetry() {
     setLoading(true)
+    setError(null)
     setReloadCount((count) => count + 1)
   }
 
@@ -61,6 +76,8 @@ export default function AlunosPage() {
         loading={loading}
         error={error}
         onRetry={handleRetry}
+        onSearch={handleSearch}
+        searchPlaceholder="Buscar por nome ou matrícula..."
         emptyMessage="Nenhum aluno encontrado."
       />
     </>
