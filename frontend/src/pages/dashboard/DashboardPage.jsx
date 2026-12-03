@@ -26,6 +26,62 @@ import {
 import api from '../../services/api'
 import { STATUS_COLORS } from '../../theme/statusColors'
 
+function rankingData(values) {
+  return Object.entries(values ?? {})
+    .filter(([name, total]) => name && total > 0)
+    .map(([name, total]) => ({ name, total }))
+    .sort((first, second) => (
+      second.total - first.total ||
+      first.name.localeCompare(second.name, 'pt-BR')
+    ))
+}
+
+function RankingChart({ title, data, color }) {
+  return (
+    <Paper variant="outlined" sx={{ p: 3, minWidth: 0 }}>
+      <Typography variant="h6" sx={{ mb: 2 }}>
+        {title}
+      </Typography>
+
+      {data.length === 0 ? (
+        <EmptyState message="Nenhum TCC para exibir no gráfico." />
+      ) : (
+        <Box sx={{ maxHeight: 520, overflowY: 'auto' }}>
+          <ResponsiveContainer
+            width="100%"
+            height={Math.max(260, data.length * 40 + 40)}
+          >
+            <BarChart
+              data={data}
+              layout="vertical"
+              margin={{ top: 5, right: 20, bottom: 5, left: 10 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+              <XAxis type="number" allowDecimals={false} />
+              <YAxis
+                type="category"
+                dataKey="name"
+                width={150}
+                tick={{ fontSize: 12 }}
+                tickFormatter={(name) => (
+                  name.length > 22 ? `${name.slice(0, 19)}...` : name
+                )}
+              />
+              <Tooltip formatter={(value) => `${value} TCCs`} />
+              <Bar
+                dataKey="total"
+                name="TCCs"
+                fill={color}
+                radius={[0, 4, 4, 0]}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </Box>
+      )}
+    </Paper>
+  )
+}
+
 export default function DashboardPage() {
   const theme = useTheme()
   const [estatisticas, setEstatisticas] = useState(null)
@@ -91,6 +147,11 @@ export default function DashboardPage() {
       total: estatisticas?.por_semestre?.[label] ?? 0,
     }))
     .filter(({ total }) => total > 0)
+
+  const orientadorChartData = rankingData(estatisticas?.por_orientador)
+  const cursoChartData = rankingData(estatisticas?.por_curso)
+  const departamentoChartData = rankingData(estatisticas?.por_departamento)
+  const unidadeChartData = rankingData(estatisticas?.por_unidade_academica)
 
   return (
     <>
@@ -271,6 +332,36 @@ export default function DashboardPage() {
               </ResponsiveContainer>
             )}
           </Paper>
+
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' },
+              gap: 2,
+              mt: 3,
+            }}
+          >
+            <RankingChart
+              title="TCCs por orientador"
+              data={orientadorChartData}
+              color={theme.palette.primary.main}
+            />
+            <RankingChart
+              title="TCCs por curso"
+              data={cursoChartData}
+              color={theme.palette.primary.main}
+            />
+            <RankingChart
+              title="TCCs por departamento"
+              data={departamentoChartData}
+              color={theme.palette.primary.main}
+            />
+            <RankingChart
+              title="TCCs por unidade acadêmica"
+              data={unidadeChartData}
+              color={theme.palette.primary.main}
+            />
+          </Box>
         </>
       )}
     </>
